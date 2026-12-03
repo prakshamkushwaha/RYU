@@ -1,0 +1,26 @@
+import { useEffect, useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, CalendarDays, Clock3 } from "lucide-react";
+import { Link } from "react-router-dom";
+import api, { getErrorMessage } from "@/api";
+import type { MeetingSummary } from "@/types";
+import PageHeader from "@/components/PageHeader";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatDuration } from "@/lib/utils";
+
+const weekdays = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const keyOf = (date: Date) => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
+export default function MeetingCalendar() {
+ const [meetings,setMeetings]=useState<MeetingSummary[]>([]);
+ const [month,setMonth]=useState(()=>new Date(new Date().getFullYear(),new Date().getMonth(),1));
+ const [selected,setSelected]=useState(()=>keyOf(new Date()));
+ const [error,setError]=useState("");
+ useEffect(()=>{api.get<{meetings:MeetingSummary[]}>("/api/meetings").then(r=>setMeetings(r.data.meetings||[])).catch(e=>setError(getErrorMessage(e)));},[]);
+ const byDate=useMemo(()=>{const map=new Map<string,MeetingSummary[]>();meetings.forEach(m=>{if(!m.created_at)return;const key=keyOf(new Date(m.created_at));map.set(key,[...(map.get(key)||[]),m]);});return map;},[meetings]);
+ const cells=useMemo(()=>{const first=new Date(month.getFullYear(),month.getMonth(),1);const offset=(first.getDay()+6)%7;const count=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();const total=Math.ceil((offset+count)/7)*7;return Array.from({length:total},(_,i)=>{const day=i-offset+1;return day<1||day>count?null:new Date(month.getFullYear(),month.getMonth(),day);});},[month]);
+ const chosen=byDate.get(selected)||[];
+ return <><PageHeader eyebrow="YOUR MEETING TIMELINE" title="Calendar" description="See when your conversations happened. Select any highlighted date to open its meeting records." action={<Button variant="outline" asChild><Link to="/meetings">Browse meeting library</Link></Button>}/>
+ {error&&<p className="mb-4 rounded-xl bg-rose-400/10 p-3 text-sm text-rose-200">{error}</p>}
+ <div className="grid gap-5 xl:grid-cols-[1.3fr_.7fr]"><Card><CardHeader className="flex-row items-center justify-between"><div><CardTitle>{month.toLocaleDateString(undefined,{month:"long",year:"numeric"})}</CardTitle><p className="mt-1 text-xs text-slate-600">{meetings.length} meetings in your library</p></div><div className="flex gap-1"><Button variant="outline" size="icon" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))}><ChevronLeft size={16}/></Button><Button variant="outline" size="icon" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))}><ChevronRight size={16}/></Button></div></CardHeader><CardContent><div className="grid grid-cols-7 gap-1">{weekdays.map(day=><div key={day} className="py-2 text-center text-[10px] font-bold uppercase tracking-wider text-slate-600">{day}</div>)}{cells.map((date,i)=>{if(!date)return <div key={`empty-${i}`} className="min-h-[76px] rounded-xl bg-white/[.012]"/>;const key=keyOf(date);const count=byDate.get(key)?.length||0;const active=key===selected;const today=key===keyOf(new Date());return <button key={key} onClick={()=>setSelected(key)} className={`flex min-h-[76px] flex-col items-center rounded-xl border p-2 transition ${active?"border-violet/50 bg-violet/10": "border-white/[.04] bg-white/[.015] hover:border-white/15"} ${today?"ring-1 ring-inset ring-emerald-300/30":""}`}><span className={`text-xs font-semibold ${active?"text-violet":"text-slate-300"}`}>{date.getDate()}</span>{count>0&&<><span className="mt-2 flex gap-1">{Array.from({length:Math.min(count,4)}).map((_,j)=><i key={j} className="h-1.5 w-1.5 rounded-full bg-violet"/>)}</span><span className="mt-1 text-[9px] text-slate-600">{count} {count===1?"meeting":"meetings"}</span></>}</button>;})}</div><div className="mt-5 flex flex-wrap gap-4 text-[10px] text-slate-600"><span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-violet"/>Meeting recorded</span><span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full ring-1 ring-emerald-300/60"/>Today</span></div></CardContent></Card>
+ <Card><CardHeader><CardTitle>{new Date(`${selected}T12:00:00`).toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"})}</CardTitle><p className="text-xs text-slate-600">Meetings on selected date</p></CardHeader><CardContent className="space-y-3">{chosen.length?chosen.map(m=><Link key={m.id} to={`/meetings/${m.id}`} className="block rounded-xl border border-white/[.07] bg-white/[.02] p-4 transition hover:border-violet/30"><p className="text-sm font-semibold text-slate-200">{m.title}</p><p className="mt-2 line-clamp-2 text-xs leading-5 text-slate-600">{m.summary||m.filename}</p><div className="mt-3 flex items-center gap-1 text-[10px] text-slate-600"><Clock3 size={12}/>{formatDuration(m.duration)}</div></Link>):<div className="py-12 text-center"><CalendarDays className="mx-auto text-slate-600" size={27}/><p className="mt-3 text-sm font-semibold text-slate-300">No meeting on this date</p><p className="mt-1 text-xs text-slate-600">Choose a date marked with meeting dots.</p></div>}</CardContent></Card></div></>;
+}

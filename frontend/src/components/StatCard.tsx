@@ -1,0 +1,7 @@
+import type { LucideIcon } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+export default function StatCard({ label, value, detail, icon: Icon, accent = "violet" }: { label: string; value: string | number; detail: string; icon: LucideIcon; accent?: "violet" | "mint" | "amber" | "blue" }) {
+ const colors = { violet: "bg-violet/10 text-violet", mint: "bg-emerald-300/10 text-emerald-300", amber: "bg-amber-300/10 text-amber-200", blue: "bg-sky-300/10 text-sky-300" };
+ return <Card className="group transition hover:-translate-y-1 hover:border-white/[.13]"><CardContent className="p-5"><div className="flex items-start justify-between"><div><p className="text-xs font-medium text-slate-500">{label}</p><p className="mt-3 font-display text-3xl font-semibold tracking-tight text-white">{value}</p></div><div className={`grid h-10 w-10 place-items-center rounded-xl ${colors[accent]}`}><Icon size={19}/></div></div><div className="mt-4 flex items-center justify-between"><span className="text-[11px] text-slate-600">{detail}</span><ArrowUpRight size={14} className="text-slate-700 transition group-hover:text-violet"/></div></CardContent></Card>;
+}

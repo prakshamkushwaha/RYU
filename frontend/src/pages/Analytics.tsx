@@ -1,0 +1,21 @@
+import { useEffect, useMemo, useState } from "react";
+import { Activity, AudioLines, CheckCheck, Clock3, ListTodo, TrendingUp } from "lucide-react";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import api from "@/api";
+import type { DashboardData, MeetingSummary } from "@/types";
+import PageHeader from "@/components/PageHeader";
+import StatCard from "@/components/StatCard";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatDuration } from "@/lib/utils";
+export default function Analytics(){
+ const [d,setD]=useState<DashboardData|null>(null);const [meetings,setMeetings]=useState<MeetingSummary[]>([]);
+ useEffect(()=>{Promise.all([api.get<DashboardData>("/api/dashboard"),api.get<{meetings:MeetingSummary[]}>("/api/meetings")]).then(([a,b])=>{setD(a.data);setMeetings(b.data.meetings||[]);});},[]);
+ const mins=Math.round(meetings.reduce((s,m)=>s+(m.duration||0),0)/60);const completion=d&&d.total_tasks?Math.round(d.completed_tasks/d.total_tasks*100):0;
+ const data=useMemo(()=>meetings.slice(0,10).reverse().map((m,i)=>({meeting:`#${i+1}`,minutes:Math.round((m.duration||0)/60),actions:m.task_count||0})),[meetings]);
+ return <><PageHeader eyebrow="WORKSPACE INSIGHTS" title="Your meeting patterns." description="A data view of the meetings and follow-through recorded in your account."/>
+ <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><StatCard label="Meetings" value={d?.total_meetings??"—"} detail="Total processed" icon={AudioLines}/><StatCard label="Time analysed" value={formatDuration(mins*60)} detail="Combined recording duration" icon={Clock3} accent="blue"/><StatCard label="Action items" value={d?.total_tasks??"—"} detail="Extracted commitments" icon={ListTodo} accent="amber"/><StatCard label="Completion rate" value={`${completion}%`} detail="Completed action items" icon={CheckCheck} accent="mint"/></div>
+ <div className="mt-5 grid gap-4 xl:grid-cols-[1.4fr_.8fr]"><Card><CardHeader><CardTitle>Recording duration</CardTitle><p className="text-xs text-slate-600">Latest 10 meetings · minutes</p></CardHeader><CardContent><div className="h-[300px]">{data.length?<ResponsiveContainer width="100%" height="100%"><BarChart data={data} margin={{top:12,right:10,left:-20,bottom:0}}><CartesianGrid stroke="#242a36" strokeDasharray="3 5" vertical={false}/><XAxis dataKey="meeting" tick={{fill:"#687184",fontSize:10}} axisLine={false} tickLine={false}/><YAxis tick={{fill:"#687184",fontSize:10}} axisLine={false} tickLine={false}/><Tooltip contentStyle={{background:"#151a25",border:"1px solid #303747",borderRadius:12,color:"#fff",fontSize:12}}/><Bar dataKey="minutes" fill="#a78bfa" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer>:<div className="grid h-full place-items-center text-sm text-slate-600">No meeting data yet.</div>}</div></CardContent></Card>
+ <Card><CardHeader><CardTitle>Follow-through</CardTitle><p className="text-xs text-slate-600">Status of your extracted action items</p></CardHeader><CardContent><div className="py-4 text-center"><p className="font-display text-6xl font-semibold">{completion}<span className="text-2xl text-slate-500">%</span></p><p className="mt-2 text-xs text-slate-600">Completion rate</p></div><div className="h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-emerald-300" style={{width:`${completion}%`}}/></div><div className="mt-5 space-y-3 text-xs"><Line label="Completed" value={d?.completed_tasks||0} tone="bg-emerald-300"/><Line label="Pending" value={d?.pending_tasks||0} tone="bg-amber-300"/></div></CardContent></Card></div>
+ <p className="mt-5 text-[10px] leading-5 text-slate-700">Analytics are calculated from the meeting and task records returned by your RYU backend. Trends are descriptive and do not imply meeting quality.</p></>;
+}
+function Line({label,value,tone}:{label:string;value:number;tone:string}){return <div className="flex items-center justify-between"><span className="flex items-center gap-2 text-slate-500"><span className={`h-2 w-2 rounded-full ${tone}`}/>{label}</span><span className="font-semibold text-slate-300">{value}</span></div>;}

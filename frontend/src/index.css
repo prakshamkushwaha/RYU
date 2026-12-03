@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+:root { color-scheme: dark; font-family: "DM Sans", sans-serif; font-synthesis: none; text-rendering: optimizeLegibility; }
+* { box-sizing: border-box; }
+html { min-width: 320px; background: #090b10; scroll-behavior: smooth; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: #090b10; }
+button, input, textarea, select { font: inherit; }
+::selection { background: rgba(167,139,250,.28); color: #fff; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #293142; border-radius: 20px; }
+::-webkit-scrollbar-track { background: transparent; }
+@keyframes cta69-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+@media print {
+  body, html { background: #fff !important; color: #111 !important; }
+  aside, header, footer, button, a[href="/meetings"], .no-print { display: none !important; }
+  main { max-width: none !important; padding: 0 !important; }
+  .print-surface, .print-surface * { color: #111 !important; background: #fff !important; border-color: #ddd !important; box-shadow: none !important; }
+  .print-surface { display: block !important; }
+}
