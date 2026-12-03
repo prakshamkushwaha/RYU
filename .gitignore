@@ -10,3 +10,6 @@ storage/*.db
 storage/*.db-*
 storage/uploads/*
 !storage/uploads/.gitkeep
+# Uploaded recordings
+storage/uploads/*
+!storage/uploads/.gitkeep
